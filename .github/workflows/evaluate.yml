@@ -1,0 +1,41 @@
+name: Solar validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ai-edge-litert==2.5.0 numpy==2.6.0 pillow==13.0.0
+      - name: Score validation images and summarize outcomes
+        run: |
+          python scripts/evaluate_tflite.py > results.csv
+          python - <<'PY'
+          import csv
+          import os
+          from collections import Counter
+
+          with open("results.csv") as source:
+              counts = Counter((row["label"], row["prediction"]) for row in csv.DictReader(source))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print("### Validation split at a 0.60 cutoff", file=summary)
+              print("| Label | Defective | Good | Uncertain |", file=summary)
+              print("|---|---:|---:|---:|", file=summary)
+              for label in ("Defective", "Good"):
+                  print(f"| {label} | {counts[label, 'Defective']} | {counts[label, 'Good']} | {counts[label, 'Uncertain']} |", file=summary)
+              print("\nThis check verifies model execution. It imposes no accuracy target.", file=summary)
+          PY

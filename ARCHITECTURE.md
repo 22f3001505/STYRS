@@ -1,6 +1,6 @@
-# STYRS — Complete Project Architecture
+# STYRS · Historical architecture notes
 
-> Solar Cell Defect Detection Platform using Deep Learning
+> These notes describe earlier configurations. The EfficientNet metrics and Keras package described here have not been verified for the current Lite export. See the [current validation and setup](README.md#validation-results) before using this document.
 
 ---
 
